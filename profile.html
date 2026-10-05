@@ -97,25 +97,47 @@
         .avatar-edit-hint svg { width:14px; height:14px; color:#fff; }
         .avatar-input { display:none; }
 
-        .user-info { display:flex; flex-direction:column; gap:10px; }
-        .user-name {
-            font-size:46px; font-weight:bold; color:#00a4ad;
-            background:none; border:none; border-bottom:2px solid transparent;
-            outline:none; font-family:'basis33',sans-serif; cursor:pointer;
-            transition:border-color 0.25s;
+        .user-info { display:flex; flex-direction:column; gap:8px; }
+        
+        /* Изменения в области ника */
+        .nick-wrap {
+            display: flex; align-items: center; gap: 10px;
         }
-        .user-name:focus { border-bottom-color:#00969d; color:#00d0dc; }
+        .user-name {
+            font-size:36px; font-weight:bold; color:#00a4ad;
+            background: rgba(255, 255, 255, 0.02); border: 1px solid transparent; 
+            border-bottom: 2px dashed rgba(0, 164, 173, 0.4); border-radius: 6px 6px 0 0;
+            padding: 4px 8px; width: 100%; max-width: 220px;
+            outline:none; font-family:'basis33',sans-serif; cursor:text;
+            transition:all 0.25s;
+        }
+        .user-name:focus, .user-name:hover { 
+            background: rgba(255, 255, 255, 0.08); 
+            border-bottom-color:#00d0dc; color:#00d0dc; 
+        }
+        
+        .edit-nick-icon {
+            cursor: pointer; color: rgba(255,255,255,0.4);
+            display: flex; align-items: center; justify-content: center;
+            transition: color 0.2s, transform 0.2s;
+        }
+        .edit-nick-icon:hover { color: #00d0dc; transform: scale(1.1); }
+        .edit-nick-icon svg { width: 22px; height: 22px; }
+
+        /* Кнопка "Сохранить" теперь не растягивается */
         .save-nick-btn {
             display:none; background:#00969d; border:none; border-radius:20px;
-            padding:6px 18px; font-family:'basis33',monospace; font-size:14px;
+            padding:6px 20px; font-family:'basis33',monospace; font-size:16px;
             color:#fff; letter-spacing:1px; cursor:pointer; text-transform:uppercase;
-            transition:background 0.2s;
+            transition:background 0.2s, transform 0.2s;
+            align-self: flex-start; /* Исправление: делает кнопку по размеру текста */
+            margin-left: 8px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
         }
-        .save-nick-btn:hover { background:#00b0b8; }
-        .save-nick-btn.visible { display:block; }
+        .save-nick-btn:hover { background:#00b0b8; transform: translateY(-1px); }
+        .save-nick-btn.visible { display:inline-block; }
         
-        /* Исправлена видимость статуса профиля */
-        .profile-status { font-size:15px; letter-spacing:1px; text-transform:uppercase; font-weight:bold; min-height: 18px; }
+        .profile-status { font-size:15px; letter-spacing:1px; text-transform:uppercase; font-weight:bold; min-height: 18px; margin-left: 8px;}
 
         /* ── Меню действий ───────────────────────────── */
         .action-menu { display:flex; flex-direction:column; gap:18px; }
@@ -143,7 +165,6 @@
             font-family:'basis33',monospace; font-size:16px; color:#fff; letter-spacing:1px;
             transition:border-color 0.25s;
         }
-        /* Улучшена видимость надписи "Ник пользователя" */
         .friend-search-input::placeholder { color:rgba(255,255,255,0.75); }
         .friend-search-input:focus { border-color:#00969d; }
         
@@ -155,7 +176,6 @@
         }
         .add-friend-btn:hover { background:#00b0b8; transform:scale(1.05); }
 
-        /* Отдельный видимый статус для раздела друзей */
         .friend-status-msg { font-size:14px; letter-spacing:1px; font-family:'basis33',monospace; text-transform:uppercase; margin-top:-10px; min-height:16px; font-weight:bold; }
 
         .friends-list { display:flex; flex-direction:column; gap:12px; overflow-y:auto; max-height:240px; }
@@ -207,8 +227,14 @@
                     <div class="avatar-edit-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></div>
                 </div>
                 <input type="file" accept="image/*" id="avatarInput" class="avatar-input">
+                
                 <div class="user-info">
-                    <input class="user-name" id="nickInput" type="text" maxlength="30" spellcheck="false">
+                    <div class="nick-wrap">
+                        <input class="user-name" id="nickInput" type="text" maxlength="30" spellcheck="false" title="Кликните, чтобы изменить">
+                        <label for="nickInput" class="edit-nick-icon" title="Изменить ник">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                        </label>
+                    </div>
                     <button class="save-nick-btn" id="saveNickBtn" onclick="saveNickname()">Сохранить</button>
                     <div class="profile-status" id="profileStatus"></div>
                 </div>
@@ -217,7 +243,6 @@
             <div class="action-menu">
                 <a href="my-stories.html" class="action-item">
                     <div class="action-circle">
-                        <!-- Иконка заменена на "Книгу" для идеальной симметрии и центровки -->
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
                     </div>
                     <div class="action-text">Мои истории</div>
@@ -239,7 +264,6 @@
                 <input class="friend-search-input" id="friendNickInput" placeholder="Ник пользователя" maxlength="30" spellcheck="false">
                 <button class="add-friend-btn" onclick="addFriend()">+ Добавить</button>
             </div>
-            <!-- Добавлено отдельное поле под статус поиска друзей -->
             <div id="friendSearchStatus" class="friend-status-msg"></div>
             
             <div class="friends-list" id="friendsList">
@@ -248,12 +272,14 @@
         </div>
     </div>
 
+    <!-- ДОБАВЛЕНА библиотека Supabase для устранения ошибки sbSelect is not defined -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="config.js"></script>
+    
     <script>
         const user = getCurrentUser();
         let originalNick = '';
 
-        // Вспомогательные функции для ярких уведомлений
         function showProfileStatus(msg, isError = false) {
             const el = document.getElementById('profileStatus');
             el.textContent = msg;
@@ -275,7 +301,6 @@
 
             if (!user) { goTo('index.html'); return; }
 
-            // Скрыть кнопку create для зрителей
             if (localStorage.getItem('role') === 'viewer') {
                 const cb = document.getElementById('createNavBtn');
                 if (cb) cb.style.visibility = 'hidden';
@@ -328,13 +353,12 @@
             if (!file) return;
             showProfileStatus('Загрузка аватара...', false);
             try {
-                // Функция compressImage убрана, т.к. из-за ее отсутствия вылетал скрипт
                 const fileName   = `avatars/${user.id}_${Date.now()}.jpg`;
                 const uploadUrl  = `${CONFIG.supabase.url}/storage/v1/object/photos/${fileName}`;
                 const res = await fetch(uploadUrl, {
                     method: 'POST',
                     headers: { 'Authorization': 'Bearer ' + CONFIG.supabase.anon, 'apikey': CONFIG.supabase.anon, 'Content-Type': file.type || 'image/jpeg', 'x-upsert': 'true' },
-                    body: file // Загружаем оригинальный файл напрямую
+                    body: file
                 });
                 if (!res.ok) throw new Error(await res.text());
                 const avatarUrl = `${CONFIG.supabase.url}/storage/v1/object/public/photos/${fileName}`;
@@ -431,8 +455,6 @@
             localStorage.removeItem('user');
             goTo('index.html');
         }
-        
-        // Перехватчик a[href] был удален, чтобы не ломать стандартный переход по ссылкам "Мои истории"
     </script>
 </body>
 </html>
