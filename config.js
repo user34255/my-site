@@ -3,6 +3,14 @@ const SUPA_URL  = 'https://itojilitujiabyigwnda.supabase.co';
 const SUPA_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml0b2ppbGl0dWppYWJ5aWd3bmRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQzMTYwMjYsImV4cCI6MjA5OTg5MjAyNn0.kRSV1fvB88HGBxEdmCfi9af6t1uwLmPHFG9tjYk_sZY';
 const IK_ENDPOINT = 'https://ik.imagekit.io/4fsc9mrry';
 
+// Объект CONFIG для обратной совместимости
+window.CONFIG = {
+    supabase: {
+        url: SUPA_URL,
+        anon: SUPA_ANON
+    }
+};
+
 // Безопасная инициализация: проверяем, что библиотека Supabase загрузилась
 window.db = null;
 if (window.supabase) {
@@ -100,4 +108,44 @@ function initNavLinks() {
             goTo(href);
         });
     });
+}
+
+// ── Базовые функции работы с БД (REST API) ──────────────
+async function sbSelect(table, query) {
+    const res = await fetch(`${SUPA_URL}/rest/v1/${table}?${query}`, {
+        headers: {
+            'apikey': SUPA_ANON,
+            'Authorization': 'Bearer ' + SUPA_ANON
+        }
+    });
+    if (!res.ok) throw new Error(await res.text());
+    return await res.json();
+}
+
+async function sbUpdate(table, query, data) {
+    const res = await fetch(`${SUPA_URL}/rest/v1/${table}?${query}`, {
+        method: 'PATCH',
+        headers: {
+            'apikey': SUPA_ANON,
+            'Authorization': 'Bearer ' + SUPA_ANON,
+            'Content-Type': 'application/json',
+            'Prefer': 'return=minimal'
+        },
+        body: JSON.stringify(data)
+    });
+    if (!res.ok) throw new Error(await res.text());
+}
+
+async function sbInsert(table, data) {
+    const res = await fetch(`${SUPA_URL}/rest/v1/${table}`, {
+        method: 'POST',
+        headers: {
+            'apikey': SUPA_ANON,
+            'Authorization': 'Bearer ' + SUPA_ANON,
+            'Content-Type': 'application/json',
+            'Prefer': 'return=minimal'
+        },
+        body: JSON.stringify(data)
+    });
+    if (!res.ok) throw new Error(await res.text());
 }
