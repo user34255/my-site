@@ -271,7 +271,7 @@
                 if (p.author_id !== user.id) { goTo('news.html'); return; }
 
                 // Проверка: не более 3 часов
-                const age = Date.now() - new Date(p.created_at).getTime();
+                const age = Date.now() - parseDbDate(p.created_at).getTime();
                 if (age > 3 * 60 * 60 * 1000) {
                     document.getElementById('publishStatus').textContent = 'Редактирование закрыто (прошло более 3 часов)';
                     document.getElementById('publishBtn').disabled = true;

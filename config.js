@@ -191,3 +191,11 @@ async function deleteStorageFiles(urls) {
         console.warn('Не удалось удалить файлы из Storage:', e);
     }
 }
+
+
+// ── Дата из базы всегда считается UTC (в базе нет часового пояса) ──
+function parseDbDate(str) {
+    let s = String(str);
+    if (s.includes('T') && !/(Z|[+-]\d{2}(:?\d{2})?)$/.test(s.split('T')[1])) s += 'Z';
+    return new Date(s);
+}
