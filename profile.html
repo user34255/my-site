@@ -353,6 +353,8 @@
             if (!file) return;
             showProfileStatus('Загрузка аватара...', false);
             try {
+                const oldRows    = await sbSelect('users', `id=eq.${user.id}&select=avatar_url`);
+                const oldAvatar  = oldRows.length ? oldRows[0].avatar_url : null;
                 const fileName   = `avatars/${user.id}_${Date.now()}.jpg`;
                 const uploadUrl  = `${CONFIG.supabase.url}/storage/v1/object/photos/${fileName}`;
                 const res = await fetch(uploadUrl, {
@@ -363,6 +365,16 @@
                 if (!res.ok) throw new Error(await res.text());
                 const avatarUrl = `${CONFIG.supabase.url}/storage/v1/object/public/photos/${fileName}`;
                 await sbUpdate('users', `id=eq.${user.id}`, { avatar_url: avatarUrl });
+                // Обновить копии аватара в старых постах и комментариях, затем удалить старый файл
+                let copiesUpdated = false;
+                try {
+                    await sbUpdate('posts', `author_id=eq.${user.id}`, { author_avatar: avatarUrl });
+                    await sbUpdate('comments', `author_id=eq.${user.id}`, { author_avatar: avatarUrl });
+                    copiesUpdated = true;
+                } catch (err) { console.error(err); }
+                if (copiesUpdated && oldAvatar && oldAvatar !== avatarUrl) {
+                    deleteStorageFiles([oldAvatar]);
+                }
                 localStorage.setItem('user', JSON.stringify({...user, avatar_url: avatarUrl}));
                 document.getElementById('avatarCircle').innerHTML = `<img src="${avatarUrl}" alt="">`;
                 showProfileStatus('✓ Аватар обновлён', false);

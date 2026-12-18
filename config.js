@@ -149,3 +149,45 @@ async function sbInsert(table, data) {
     });
     if (!res.ok) throw new Error(await res.text());
 }
+
+async function sbDelete(table, query) {
+    const res = await fetch(`${SUPA_URL}/rest/v1/${table}?${query}`, {
+        method: 'DELETE',
+        headers: {
+            'apikey': SUPA_ANON,
+            'Authorization': 'Bearer ' + SUPA_ANON,
+            'Prefer': 'return=minimal'
+        }
+    });
+    if (!res.ok) throw new Error(await res.text());
+}
+
+
+// ── Удаление файлов из Storage (бакет photos) ───────────
+function storagePathFromUrl(url) {
+    const marker = '/storage/v1/object/public/photos/';
+    if (!url) return null;
+    const i = url.indexOf(marker);
+    if (i < 0) return null;
+    return decodeURIComponent(url.slice(i + marker.length).split('?')[0]);
+}
+
+// Не бросает ошибку: если файл не удалился, сайт продолжает работать
+async function deleteStorageFiles(urls) {
+    try {
+        const paths = (urls || []).map(storagePathFromUrl).filter(Boolean);
+        if (!paths.length) return;
+        const res = await fetch(`${SUPA_URL}/storage/v1/object/photos`, {
+            method: 'DELETE',
+            headers: {
+                'apikey': SUPA_ANON,
+                'Authorization': 'Bearer ' + SUPA_ANON,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ prefixes: paths })
+        });
+        if (!res.ok) console.warn('Не удалось удалить файлы из Storage:', await res.text());
+    } catch (e) {
+        console.warn('Не удалось удалить файлы из Storage:', e);
+    }
+}
