@@ -14,27 +14,27 @@ input, textarea, .media-box, .youtube-ok-btn { text-shadow:none; }
 /* Поле написания поста: буквы в белом поле крупнее */
 .text-row .date-input, .text-row .text-input { font-size:21px; }
 
-/* ── Текст историй выровнен по обоим краям, длинные слова переносятся по слогам ── */
-.text-input, .post-actual-text, .result-text, .story-text {
-    text-align:justify; -webkit-hyphens:auto; hyphens:auto;
-}
+/* ── Текст историй выровнен по обоим краям ── */
+.post-actual-text { text-align:justify; -webkit-hyphens:auto; hyphens:auto; }
 .post-actual-text { white-space:pre-line; }
 
 /* ── Ник: кнопка «Сохранить» появляется под полем и ничего не сдвигает ── */
 .user-info { position:relative; }
 .user-info .save-nick-btn { position:absolute; top:calc(100% + 8px); left:0; z-index:5; white-space:nowrap; }
-.user-info .profile-status { position:absolute; top:calc(100% + 10px); left:150px; margin:0; white-space:nowrap; }
+.user-info .profile-status { position:absolute; top:calc(100% + 10px); left:8px; margin:0; white-space:nowrap; }
+.user-info .save-nick-btn.visible ~ .profile-status { top:calc(100% + 48px); }
 
 /* ── Кнопка «Добавить» не обрезается справа ── */
 .profile-right .add-friend-row { padding:2px 6px 2px 0; }
 .profile-right .add-friend-btn { flex-shrink:0; }
 .profile-right .add-friend-btn:hover { transform:translateY(-1px); }
 
-/* ── Тёмная подложка под бледными надписями на ярком фоне ── */
-.no-friends {
-    color:#fff; background:rgba(15,20,28,0.55); border-radius:24px; padding:10px 22px; align-self:center;
+/* ── Тонкая обводка у бледных надписей на ярком фоне (без тёмных подложек) ── */
+.no-friends, .spectator-btn {
+    color:#fff;
+    text-shadow:-1px 0 rgba(0,0,0,0.35), 1px 0 rgba(0,0,0,0.35), 0 -1px rgba(0,0,0,0.35), 0 1px rgba(0,0,0,0.35), 0 2px 4px rgba(0,0,0,0.45);
 }
-.spectator-btn, .spectator-btn:hover {
-    background:rgba(15,20,28,0.55); border-color:rgba(255,255,255,0.55); text-shadow:0 1px 3px rgba(0,0,0,0.8);
-}
-.spectator-btn:hover { background:rgba(0,124,133,0.85); }
+.spectator-btn { box-shadow:0 0 0 1px rgba(0,0,0,0.18), 0 4px 14px rgba(0,0,0,0.22), inset 0 1px 0 rgba(255,255,255,0.35); }
+
+/* Длинные «слова» без пробелов заполняют строку до края, а не уезжают целиком вниз */
+.long-word { word-break:break-all; -webkit-hyphens:manual; hyphens:manual; }

@@ -209,3 +209,10 @@ function parseVideoUrls(field) {
 function joinVideoUrls(arr) {
     return (arr || []).join('\n');
 }
+
+
+// ── Длинные «слова» без пробелов помечаем, чтобы они переносились по краю строки ──
+// На вход подаётся уже экранированный текст (после escHtml)
+function wrapLongWords(safeText) {
+    return String(safeText).replace(/\S{15,}/g, '<span class="long-word">$&</span>');
+}

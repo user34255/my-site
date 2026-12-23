@@ -189,6 +189,7 @@
         /* ── Публикация ──────────────────────────────── */
         .publish-row { display:flex; justify-content:flex-end; align-items:center; gap:16px; }
         .publish-status { font-family:'basis33',monospace; font-size:16px; color:rgba(255,255,255,0.6); letter-spacing:1px; }
+        .publish-status.error { color:#ffd0d0; text-shadow:0 0 2px rgba(120,0,10,0.9), 0 1px 3px rgba(0,0,0,0.7); }
         .publish-btn {
             background:#00969d; border:none; border-radius:50px; padding:16px 52px;
             font-family:'basis33','Press Start 2P',monospace; font-size:20px; letter-spacing:2px;
@@ -431,6 +432,8 @@
             photoItems.forEach(it => tray.appendChild(makeTrayItem(it.preview, false, () => removePhoto(it.key))));
             videoItems.forEach(it => tray.appendChild(makeTrayItem(vwVideoThumb(it.id), true, () => removeVideo(it.key))));
             tray.classList.toggle('has-items', photoItems.length + videoItems.length > 0);
+            const st = document.getElementById('publishStatus');
+            if (photoItems.length + videoItems.length > 0 && st.classList.contains('error')) { st.textContent = ''; st.classList.remove('error'); }
 
             const pl = document.getElementById('photoLabel');
             pl.textContent = '✓ ' + photoItems.length;
@@ -456,19 +459,34 @@
             renderTray();
         }
 
+        // ── Подсказка, если что-то не заполнено ──────
+        function showFormError(message, fieldId) {
+            const status = document.getElementById('publishStatus');
+            status.textContent = message;
+            status.classList.add('error');
+            document.getElementById(fieldId).focus();
+        }
+        ['dateInput', 'textInput'].forEach(id => document.getElementById(id).addEventListener('input', () => {
+            const status = document.getElementById('publishStatus');
+            if (status.classList.contains('error')) { status.textContent = ''; status.classList.remove('error'); }
+        }));
+
         // ── Публикация ────────────────────────────────
         async function publishPost() {
             const date = document.getElementById('dateInput').value.trim();
             const text = document.getElementById('textInput').value.trim();
 
-            if (!date && !text && !photoItems.length && !videoItems.length) {
-                document.getElementById('publishStatus').textContent = 'Заполните хотя бы одно поле';
-                return;
-            }
+            const dm = date.match(/^(\d{2})\.(\d{2})\.(\d{2})$/);
+            if (!date) return showFormError('Введите дату истории', 'dateInput');
+            if (!dm || +dm[1] < 1 || +dm[1] > 31 || +dm[2] < 1 || +dm[2] > 12)
+                return showFormError('Дата должна быть в формате ДД.ММ.ГГ', 'dateInput');
+            if (!text && !photoItems.length && !videoItems.length)
+                return showFormError('Добавьте текст, фото или видео', 'textInput');
 
             const btn = document.getElementById('publishBtn');
             const status = document.getElementById('publishStatus');
             btn.disabled = true;
+            status.classList.remove('error');
             status.textContent = 'Публикация...';
 
             const uploadedUrls = [];

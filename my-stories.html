@@ -250,7 +250,7 @@
                     div.innerHTML = `
                         <div class="post-text-row">
                             <span class="post-date-prefix">${escHtml(post.date)} |</span>
-                            <span class="post-actual-text">${escHtml(post.text || '')}</span>
+                            <span class="post-actual-text">${wrapLongWords(escHtml(post.text || ''))}</span>
                         </div>
                         ${mediaHTML}
                         <div class="post-actions">
