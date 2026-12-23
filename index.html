@@ -48,7 +48,7 @@
             background: url('f.png') no-repeat center center fixed;
             background-size: cover;
 
-            filter: blur(10px);
+            filter: blur(var(--bg-blur,10px));
             transform: scale(1.05);
             z-index: -1;
         }
@@ -78,8 +78,8 @@
                 rgba(255, 255, 255, 0.05) 45%,
                 rgba(255, 255, 255, 0.01) 100%
             );
-            backdrop-filter: blur(14px) saturate(1.5);
-            -webkit-backdrop-filter: blur(14px) saturate(1.5);
+            backdrop-filter: blur(calc(14px * var(--glass-k,1))) saturate(1.5);
+            -webkit-backdrop-filter: blur(calc(14px * var(--glass-k,1))) saturate(1.5);
 
             border: 1px solid rgba(255, 255, 255, 0.18);
             border-top: none;
@@ -153,8 +153,8 @@
                 rgba(255, 255, 255, 0.30) 0%,
                 rgba(255, 255, 255, 0.08) 100%
             );
-            backdrop-filter: blur(10px) saturate(1.6);
-            -webkit-backdrop-filter: blur(10px) saturate(1.6);
+            backdrop-filter: blur(calc(10px * var(--glass-k,1))) saturate(1.6);
+            -webkit-backdrop-filter: blur(calc(10px * var(--glass-k,1))) saturate(1.6);
             border: 1px solid rgba(255, 255, 255, 0.38);
             box-shadow:
                 /* Яркая верхняя грань — главный маркер "стекла" */
@@ -182,8 +182,8 @@
                 rgba(255, 255, 255, 0.04) 50%,
                 rgba(255, 255, 255, 0.01) 100%
             );
-            backdrop-filter: blur(14px) saturate(1.5);
-            -webkit-backdrop-filter: blur(14px) saturate(1.5);
+            backdrop-filter: blur(calc(14px * var(--glass-k,1))) saturate(1.5);
+            -webkit-backdrop-filter: blur(calc(14px * var(--glass-k,1))) saturate(1.5);
 
             border: 1px solid rgba(255, 255, 255, 0.18);
             border-radius: 120px;
@@ -302,8 +302,8 @@
                 rgba(255, 255, 255, 0.20) 0%,
                 rgba(255, 255, 255, 0.06) 100%
             );
-            backdrop-filter: blur(10px) saturate(1.4);
-            -webkit-backdrop-filter: blur(10px) saturate(1.4);
+            backdrop-filter: blur(calc(10px * var(--glass-k,1))) saturate(1.4);
+            -webkit-backdrop-filter: blur(calc(10px * var(--glass-k,1))) saturate(1.4);
             border: 1px solid rgba(255, 255, 255, 0.30);
             color: #ffffff;
             padding: 12px 42px;
@@ -345,6 +345,7 @@
     <!-- Подключаем Supabase SDK -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <link rel="stylesheet" href="fonts.css">
+    <script src="ui.js"></script>
 </head>
 <body>
 

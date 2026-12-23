@@ -25,7 +25,7 @@
         body::before {
             content:""; position:fixed; top:0; left:0; width:100%; height:100%;
             background:url('f.png') no-repeat center center fixed;
-            background-size:cover; filter:blur(10px); transform:scale(1.05); z-index:-1;
+            background-size:cover; filter:blur(var(--bg-blur,10px)); transform:scale(1.05); z-index:-1;
         }
 
         /* ── Навигация ───────────────────────────────── */
@@ -34,7 +34,7 @@
             position:fixed; top:-160px; left:50%; transform:translateX(-50%);
             width:940px; padding:20px 35px; border-radius:0 0 60px 60px;
             background:linear-gradient(160deg,rgba(255,255,255,0.14) 0%,rgba(255,255,255,0.05) 45%,rgba(255,255,255,0.01) 100%);
-            backdrop-filter:blur(14px) saturate(1.5); -webkit-backdrop-filter:blur(14px) saturate(1.5);
+            backdrop-filter:blur(calc(14px * var(--glass-k,1))) saturate(1.5); -webkit-backdrop-filter:blur(calc(14px * var(--glass-k,1))) saturate(1.5);
             border:1px solid rgba(255,255,255,0.18); border-top:none;
             box-shadow:0 24px 50px rgba(0,0,0,0.38),inset 0 1px 0 rgba(255,255,255,0.22);
             transition:top 0.45s cubic-bezier(0.175,0.885,0.32,1.12); z-index:10000;
@@ -56,7 +56,7 @@
         .nav-spacer { flex-shrink:0; width:320px; height:62px; background:#007c85; border-radius:35px; box-shadow:inset 0 3px 6px rgba(0,0,0,0.25); }
         .nav-item:hover,.nav-item.active {
             background:linear-gradient(145deg,rgba(255,255,255,0.30),rgba(255,255,255,0.08));
-            backdrop-filter:blur(10px) saturate(1.6); -webkit-backdrop-filter:blur(10px) saturate(1.6);
+            backdrop-filter:blur(calc(10px * var(--glass-k,1))) saturate(1.6); -webkit-backdrop-filter:blur(calc(10px * var(--glass-k,1))) saturate(1.6);
             border:1px solid rgba(255,255,255,0.38);
             box-shadow:inset 0 1px 0 rgba(255,255,255,0.40),inset 0 -1px 0 rgba(0,0,0,0.10),0 6px 16px rgba(0,0,0,0.20);
             transform:scale(1.06); color:#ffffff;
@@ -69,7 +69,7 @@
         .feed-card {
             position:relative; z-index:10;
             background:linear-gradient(145deg,rgba(255,255,255,0.10) 0%,rgba(255,255,255,0.04) 50%,rgba(255,255,255,0.01) 100%);
-            backdrop-filter:blur(14px) saturate(1.5); -webkit-backdrop-filter:blur(14px) saturate(1.5);
+            backdrop-filter:blur(calc(14px * var(--glass-k,1))) saturate(1.5); -webkit-backdrop-filter:blur(calc(14px * var(--glass-k,1))) saturate(1.5);
             border:1px solid rgba(255,255,255,0.18); border-radius:80px; padding:45px 70px;
             box-shadow:0 32px 70px rgba(0,0,0,0.38),0 0 0 1px rgba(255,255,255,0.06),inset 0 1px 0 rgba(255,255,255,0.24),inset 0 -2px 0 rgba(0,0,0,0.14);
             display:flex; flex-direction:column; width:1180px; max-width:95%;
@@ -180,7 +180,7 @@
             position:fixed; top:50%; left:50%;
             transform:translate(-50%,-50%) scale(0.85); z-index:99999;
             background:linear-gradient(145deg,rgba(255,255,255,0.13),rgba(255,255,255,0.05));
-            backdrop-filter:blur(20px) saturate(1.6); -webkit-backdrop-filter:blur(20px) saturate(1.6);
+            backdrop-filter:blur(calc(20px * var(--glass-k,1))) saturate(1.6); -webkit-backdrop-filter:blur(calc(20px * var(--glass-k,1))) saturate(1.6);
             border:1px solid rgba(255,255,255,0.22); border-radius:48px; padding:42px 60px;
             text-align:center; box-shadow:0 24px 60px rgba(0,0,0,0.45),inset 0 1px 0 rgba(255,255,255,0.28);
             opacity:0; pointer-events:none; transition:opacity 0.3s ease,transform 0.35s cubic-bezier(0.34,1.3,0.64,1);
@@ -207,7 +207,7 @@
         .modal-overlay.show { display:flex; }
         .comments-modal {
             background:linear-gradient(145deg,rgba(20,30,45,0.97),rgba(15,20,30,0.99));
-            backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
+            backdrop-filter:blur(calc(20px * var(--glass-k,1))); -webkit-backdrop-filter:blur(calc(20px * var(--glass-k,1)));
             border:1px solid rgba(255,255,255,0.15); border-radius:48px;
             width:min(680px,92%); max-height:80vh; display:flex; flex-direction:column;
             box-shadow:0 24px 60px rgba(0,0,0,0.6);
@@ -257,6 +257,7 @@
         .viewer-comment-note { text-align:center; padding:10px 0 0; font-family:'basis33',monospace; font-size:14px; color:rgba(255,255,255,0.72); letter-spacing:1px; text-transform:uppercase; }
     </style>
     <link rel="stylesheet" href="fonts.css">
+    <script src="ui.js"></script>
 </head>
 <body>
 
@@ -391,6 +392,7 @@
                 });
 
                 renderPosts();
+                refreshAuthors();
             } catch(err) {
                 container.innerHTML = '<div class="empty">Ошибка загрузки постов</div>';
                 console.error('Ошибка loadPosts:', err);
@@ -445,7 +447,7 @@
                 const navUserUrl = `user-profile.html?id=${post.author_id}`;
 
                 div.innerHTML = `
-                    <div class="post-user" onclick="${typeof goTo === 'function' ? `goTo('${navUserUrl}')` : `window.location.href='${navUserUrl}'`}">
+                    <div class="post-user" data-author="${post.author_id}" onclick="${typeof goTo === 'function' ? `goTo('${navUserUrl}')` : `window.location.href='${navUserUrl}'`}">
                         <div class="post-avatar">${avatarHTML}</div>
                         <div class="post-username">${escHtml(post.author_nick)}</div>
                     </div>
@@ -508,6 +510,60 @@
             } catch(e) { console.error('Ошибка лайка:', e); }
         }
 
+        // ── Ники и аватарки обновляются без перезагрузки ──
+        const AVATAR_PLACEHOLDER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
+        let authorsBusy = false;
+
+        function applyAuthor(el, nickSel, avatarSel, person) {
+            const nick = el.querySelector(nickSel);
+            if (nick && nick.textContent !== person.nickname) nick.textContent = person.nickname;
+            const box = el.querySelector(avatarSel);
+            if (!box) return;
+            const img = box.querySelector('img');
+            const current = img ? img.getAttribute('src') : null;
+            if (current === (person.avatar_url || null)) return;
+            box.innerHTML = '';
+            if (person.avatar_url) {
+                const fresh = document.createElement('img');
+                fresh.src = person.avatar_url;
+                fresh.alt = '';
+                box.appendChild(fresh);
+            } else box.innerHTML = AVATAR_PLACEHOLDER;
+        }
+
+        async function refreshAuthors() {
+            if (authorsBusy || document.hidden) return;
+            const ids = new Set(allPosts.map(p => p.author_id));
+            document.querySelectorAll('.comment-item[data-author]').forEach(el => ids.add(el.dataset.author));
+            if (user) ids.add(user.id);
+            const list = [...ids].filter(Boolean);
+            if (!list.length) return;
+            authorsBusy = true;
+            try {
+                const people = await sbSelect('users', `id=in.(${list.join(',')})&select=id,nickname,avatar_url`);
+                people.forEach(person => {
+                    allPosts.forEach(p => {
+                        if (p.author_id === person.id) { p.author_nick = person.nickname; p.author_avatar = person.avatar_url; }
+                    });
+                    document.querySelectorAll(`.post-user[data-author="${person.id}"]`)
+                        .forEach(el => applyAuthor(el, '.post-username', '.post-avatar', person));
+                    document.querySelectorAll(`.comment-item[data-author="${person.id}"]`)
+                        .forEach(el => applyAuthor(el, '.comment-nick', '.comment-avatar', person));
+                    // свои новые комментарии подписываются уже новым ником
+                    if (user && user.id === person.id) {
+                        user.nickname = person.nickname;
+                        user.avatar_url = person.avatar_url;
+                        localStorage.setItem('user', JSON.stringify(user));
+                    }
+                });
+            } catch (e) { console.warn('Не удалось обновить авторов:', e); }
+            finally { authorsBusy = false; }
+        }
+
+        setInterval(refreshAuthors, 5000);
+        document.addEventListener('visibilitychange', refreshAuthors);
+        window.addEventListener('storage', e => { if (e.key === 'user') refreshAuthors(); });
+
         // ── Комментарии ───────────────────────────────
         async function openComments(postId) {
             currentPostId = postId;
@@ -522,7 +578,7 @@
             try {
                 const { data: comments, error } = await db
                     .from('comments')
-                    .select('id, author_nick, author_avatar, text, created_at')
+                    .select('id, author_id, author_nick, author_avatar, text, created_at')
                     .eq('post_id', postId)
                     .order('created_at', { ascending: true });
 
@@ -541,6 +597,7 @@
             comments.forEach(c => {
                 const div = document.createElement('div');
                 div.className = 'comment-item';
+                div.dataset.author = c.author_id || '';
                 const avatarHTML = c.author_avatar
                     ? `<img src="${c.author_avatar}" alt="">`
                     : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`;
@@ -553,6 +610,7 @@
                     </div>`;
                 list.appendChild(div);
             });
+            refreshAuthors();
         }
 
         function closeComments() {
@@ -589,7 +647,7 @@
 
                 const { data: comments, error: cErr } = await db
                     .from('comments')
-                    .select('id, author_nick, author_avatar, text, created_at')
+                    .select('id, author_id, author_nick, author_avatar, text, created_at')
                     .eq('post_id', currentPostId)
                     .order('created_at', { ascending: true });
 

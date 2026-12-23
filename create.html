@@ -26,7 +26,7 @@
         body::before {
             content:""; position:fixed; top:0; left:0; width:100%; height:100%;
             background:url('f.png') no-repeat center center fixed;
-            background-size:cover; filter:blur(10px); transform:scale(1.05); z-index:-1;
+            background-size:cover; filter:blur(var(--bg-blur,10px)); transform:scale(1.05); z-index:-1;
         }
 
         /* ── Навигация ───────────────────────────────── */
@@ -35,7 +35,7 @@
             position:fixed; top:-160px; left:50%; transform:translateX(-50%);
             width:940px; padding:20px 35px; border-radius:0 0 60px 60px;
             background:linear-gradient(160deg,rgba(255,255,255,0.14) 0%,rgba(255,255,255,0.05) 45%,rgba(255,255,255,0.01) 100%);
-            backdrop-filter:blur(14px) saturate(1.5); -webkit-backdrop-filter:blur(14px) saturate(1.5);
+            backdrop-filter:blur(calc(14px * var(--glass-k,1))) saturate(1.5); -webkit-backdrop-filter:blur(calc(14px * var(--glass-k,1))) saturate(1.5);
             border:1px solid rgba(255,255,255,0.18); border-top:none;
             box-shadow:0 24px 50px rgba(0,0,0,0.38),inset 0 1px 0 rgba(255,255,255,0.22);
             transition:top 0.45s cubic-bezier(0.175,0.885,0.32,1.12); z-index:10000;
@@ -57,7 +57,7 @@
         .nav-spacer { flex-shrink:0; width:320px; height:62px; background:#007c85; border-radius:35px; box-shadow:inset 0 3px 6px rgba(0,0,0,0.25); }
         .nav-item:hover,.nav-item.active {
             background:linear-gradient(145deg,rgba(255,255,255,0.30),rgba(255,255,255,0.08));
-            backdrop-filter:blur(10px); border:1px solid rgba(255,255,255,0.38);
+            backdrop-filter:blur(calc(10px * var(--glass-k,1))); border:1px solid rgba(255,255,255,0.38);
             box-shadow:inset 0 1px 0 rgba(255,255,255,0.40),0 6px 16px rgba(0,0,0,0.20);
             transform:scale(1.06); color:#fff;
         }
@@ -67,7 +67,7 @@
         .create-card {
             position:relative; z-index:10;
             background:linear-gradient(145deg,rgba(255,255,255,0.10) 0%,rgba(255,255,255,0.04) 50%,rgba(255,255,255,0.01) 100%);
-            backdrop-filter:blur(14px) saturate(1.5); -webkit-backdrop-filter:blur(14px) saturate(1.5);
+            backdrop-filter:blur(calc(14px * var(--glass-k,1))) saturate(1.5); -webkit-backdrop-filter:blur(calc(14px * var(--glass-k,1))) saturate(1.5);
             border:1px solid rgba(255,255,255,0.18); border-radius:60px; padding:44px 60px;
             box-shadow:0 32px 70px rgba(0,0,0,0.38),0 0 0 1px rgba(255,255,255,0.06),inset 0 1px 0 rgba(255,255,255,0.24);
             width:800px; max-width:95%; display:flex; flex-direction:column; gap:22px;
@@ -201,6 +201,7 @@
         .publish-btn:disabled { opacity:0.55; cursor:not-allowed; transform:none; }
     </style>
     <link rel="stylesheet" href="fonts.css">
+    <script src="ui.js"></script>
 </head>
 <body>
     <div class="top-nav-zone"></div>
@@ -493,6 +494,13 @@
             let photosLinked = false;
 
             try {
+                // Правило 3 часов проверяется ещё раз в момент сохранения
+                if (editPostId) {
+                    const rows = await sbSelect('posts', `id=eq.${editPostId}&select=created_at`);
+                    if (!rows.length || Date.now() - parseDbDate(rows[0].created_at).getTime() > 3 * 60 * 60 * 1000) {
+                        throw new Error('прошло более 3 часов, изменить уже нельзя');
+                    }
+                }
                 // Загрузить новые фото в хранилище
                 const newPhotos = photoItems.filter(i => i.kind === 'new');
                 for (let i = 0; i < newPhotos.length; i++) {
@@ -521,8 +529,9 @@
                     photosLinked = true;
 
                     if (removedPhotos.length) {
-                        const { error: delErr } = await db.from('photos').delete().in('id', removedPhotos.map(r => r.dbId));
+                        const { data: gone, error: delErr } = await db.from('photos').delete().in('id', removedPhotos.map(r => r.dbId)).select();
                         if (delErr) throw delErr;
+                        if (!gone || gone.length < removedPhotos.length) throw new Error('база не разрешила удалить фото');
                         deleteStorageFiles(removedPhotos.map(r => r.url));
                     }
                     status.textContent = '✓ Сохранено!';

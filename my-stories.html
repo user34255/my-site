@@ -25,14 +25,14 @@
         body::before {
             content:""; position:fixed; top:0; left:0; width:100%; height:100%;
             background:url('f.png') no-repeat center center fixed;
-            background-size:cover; filter:blur(10px); transform:scale(1.05); z-index:-1;
+            background-size:cover; filter:blur(var(--bg-blur,10px)); transform:scale(1.05); z-index:-1;
         }
         .top-nav-zone { position:fixed; top:0; left:0; width:100%; height:50px; z-index:9999; }
         .navbar-container {
             position:fixed; top:-160px; left:50%; transform:translateX(-50%);
             width:940px; padding:20px 35px; border-radius:0 0 60px 60px;
             background:linear-gradient(160deg,rgba(255,255,255,0.14) 0%,rgba(255,255,255,0.05) 45%,rgba(255,255,255,0.01) 100%);
-            backdrop-filter:blur(14px) saturate(1.5); -webkit-backdrop-filter:blur(14px) saturate(1.5);
+            backdrop-filter:blur(calc(14px * var(--glass-k,1))) saturate(1.5); -webkit-backdrop-filter:blur(calc(14px * var(--glass-k,1))) saturate(1.5);
             border:1px solid rgba(255,255,255,0.18); border-top:none;
             box-shadow:0 24px 50px rgba(0,0,0,0.38),inset 0 1px 0 rgba(255,255,255,0.22);
             transition:top 0.45s cubic-bezier(0.175,0.885,0.32,1.12); z-index:10000;
@@ -54,7 +54,7 @@
         .nav-spacer { flex-shrink:0; width:320px; height:62px; background:#007c85; border-radius:35px; box-shadow:inset 0 3px 6px rgba(0,0,0,0.25); }
         .nav-item:hover,.nav-item.active {
             background:linear-gradient(145deg,rgba(255,255,255,0.30),rgba(255,255,255,0.08));
-            backdrop-filter:blur(10px); border:1px solid rgba(255,255,255,0.38);
+            backdrop-filter:blur(calc(10px * var(--glass-k,1))); border:1px solid rgba(255,255,255,0.38);
             box-shadow:inset 0 1px 0 rgba(255,255,255,0.40),0 6px 16px rgba(0,0,0,0.20);
             transform:scale(1.06); color:#fff;
         }
@@ -64,7 +64,7 @@
         .feed-card {
             position:relative; z-index:10;
             background:linear-gradient(145deg,rgba(255,255,255,0.10) 0%,rgba(255,255,255,0.04) 50%,rgba(255,255,255,0.01) 100%);
-            backdrop-filter:blur(14px) saturate(1.5); -webkit-backdrop-filter:blur(14px) saturate(1.5);
+            backdrop-filter:blur(calc(14px * var(--glass-k,1))) saturate(1.5); -webkit-backdrop-filter:blur(calc(14px * var(--glass-k,1))) saturate(1.5);
             border:1px solid rgba(255,255,255,0.18); border-radius:80px; padding:45px 70px;
             box-shadow:0 32px 70px rgba(0,0,0,0.38),inset 0 1px 0 rgba(255,255,255,0.24);
             display:flex; flex-direction:column; width:1180px; max-width:95%;
@@ -167,6 +167,8 @@
         .confirm-no:hover { background:rgba(255,255,255,0.22); }
     </style>
     <link rel="stylesheet" href="fonts.css">
+    <script src="ui.js"></script>
+    <style>.post-manage .edit-btn.disabled, .post-manage .delete-btn.disabled { display:none; }</style>
 </head>
 <body>
     <!-- Подтверждение удаления -->
@@ -263,7 +265,7 @@
                                 ${postDislikes}
                             </div>
                             <span class="post-time">${timeAgo(post.created_at)}</span>
-                            <div class="post-manage">
+                            <div class="post-manage" data-created="${post.created_at}">
                                 <a href="create.html?edit=${post.id}" class="edit-btn ${canEdit?'':'disabled'}"
                                    title="${canEdit ? 'Редактировать (ещё ' + timeLeft + ')' : 'Редактирование закрыто (прошло более 3 часов)'}">
                                    ✏ Изменить
@@ -314,6 +316,13 @@
                 await loadMyStories();
             } catch(e) { console.error(e); alert('Не удалось удалить историю'); }
         }
+
+        // Убрать кнопки, как только прошло 3 часа
+        setInterval(() => {
+            document.querySelectorAll('.post-manage[data-created]').forEach(el => {
+                if (Date.now() - parseDbDate(el.dataset.created).getTime() >= 3 * 60 * 60 * 1000) el.remove();
+            });
+        }, 15000);
 
         function formatTimeLeft(ms) {
             const h = Math.floor(ms / 3600000);

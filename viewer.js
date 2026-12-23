@@ -57,7 +57,7 @@ function buildMediaGroupHTML(key, photoUrls, videoField) {
 
     .vw-overlay {
         position:fixed; inset:0; z-index:100000; display:none; align-items:center; justify-content:center;
-        background:rgba(8,12,18,0.55); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+        background:rgba(8,12,18,0.55); backdrop-filter:blur(calc(14px * var(--glass-k,1))); -webkit-backdrop-filter:blur(calc(14px * var(--glass-k,1)));
         opacity:0; transition:opacity 0.25s ease;
     }
     .vw-overlay.open { display:flex; }
@@ -65,7 +65,7 @@ function buildMediaGroupHTML(key, photoUrls, videoField) {
     .vw-card {
         position:relative; display:flex; flex-direction:column; align-items:center; gap:14px;
         background:linear-gradient(145deg,rgba(255,255,255,0.14) 0%,rgba(255,255,255,0.05) 50%,rgba(255,255,255,0.02) 100%);
-        backdrop-filter:blur(14px) saturate(1.5); -webkit-backdrop-filter:blur(14px) saturate(1.5);
+        backdrop-filter:blur(calc(14px * var(--glass-k,1))) saturate(1.5); -webkit-backdrop-filter:blur(calc(14px * var(--glass-k,1))) saturate(1.5);
         border:1px solid rgba(255,255,255,0.22); border-radius:48px; padding:22px;
         box-shadow:0 32px 70px rgba(0,0,0,0.5),0 0 0 1px rgba(255,255,255,0.06),inset 0 1px 0 rgba(255,255,255,0.26);
         max-width:92vw; max-height:92vh;
@@ -85,7 +85,7 @@ function buildMediaGroupHTML(key, photoUrls, videoField) {
     .vw-btn {
         position:absolute; width:46px; height:46px; border-radius:50%; cursor:pointer; color:#fff;
         background:rgba(255,255,255,0.14); border:1px solid rgba(255,255,255,0.3);
-        backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+        backdrop-filter:blur(calc(10px * var(--glass-k,1))); -webkit-backdrop-filter:blur(calc(10px * var(--glass-k,1)));
         box-shadow:inset 0 1px 0 rgba(255,255,255,0.35),0 6px 16px rgba(0,0,0,0.3);
         display:flex; align-items:center; justify-content:center;
         transition:transform 0.25s cubic-bezier(0.34,1.5,0.64,1),background 0.25s;
