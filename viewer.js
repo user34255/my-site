@@ -43,7 +43,7 @@ function buildMediaGroupHTML(key, photoUrls, videoField) {
         if (it.type === 'photo') {
             return `<div class="media-box" onclick="openMediaViewer('${vwEsc(key)}',${i})"><img src="${vwEsc(it.url)}" alt="фото" loading="lazy"></div>`;
         }
-        return `<div class="media-box" onclick="openMediaViewer('${vwEsc(key)}',${i})"><img src="${vwVideoThumb(it.id)}" alt="видео" loading="lazy"><span class="vw-play">${VW_PLAY_SVG}</span></div>`;
+        return `<div class="media-box vw-video" onclick="openMediaViewer('${vwEsc(key)}',${i})"><img src="${vwVideoThumb(it.id)}" alt="" loading="lazy"><span class="vw-play">${VW_PLAY_SVG}</span></div>`;
     }).join('');
     return `<div class="post-media-group">${tiles}</div>`;
 }
@@ -51,6 +51,7 @@ function buildMediaGroupHTML(key, photoUrls, videoField) {
 // ── Стили просмотрщика ──────────────────────────────────
 (function injectViewerStyles() {
     const css = `
+    .media-box.vw-video { background:#0f141c; }
     .media-box .vw-play { position:absolute; left:50%; top:50%; width:68px; height:48px; transform:translate(-50%,-50%); pointer-events:none; filter:drop-shadow(0 4px 10px rgba(0,0,0,0.45)); }
     .media-box .vw-play svg { width:100%; height:100%; display:block; }
 
@@ -91,7 +92,7 @@ function buildMediaGroupHTML(key, photoUrls, videoField) {
     }
     .vw-btn:hover { background:rgba(0,150,157,0.55); transform:scale(1.1); }
     .vw-btn svg { width:22px; height:22px; }
-    .vw-close { top:-24px; right:-24px; }
+    .vw-close { top:0; right:-68px; }
     .vw-prev  { left:-68px; top:calc(50% - 23px); }
     .vw-next  { right:-68px; top:calc(50% - 23px); }
     .vw-btn.hidden { display:none; }

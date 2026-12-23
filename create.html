@@ -93,7 +93,7 @@
 
         /* ── Поля ────────────────────────────────────── */
         .text-row {
-            display:flex; align-items:stretch; background:#fff; border-radius:50px;
+            display:flex; align-items:stretch; background:#fff; border-radius:32px; flex-shrink:0;
             overflow:hidden; box-shadow:inset 0 4px 8px rgba(0,0,0,0.18);
             transition:box-shadow 0.3s ease;
         }
@@ -108,9 +108,12 @@
         .text-input {
             flex:1; border:none; outline:none; background:transparent;
             font-family:'basis33','Press Start 2P',monospace; font-size:18px; color:#00878f;
-            caret-color:#00878f; padding:17px 24px; align-self:center;
-            resize:none; min-height:58px; max-height:120px; overflow-y:auto; line-height:24px;
+            caret-color:#00878f; padding:0 14px 0 24px; margin:17px 16px 17px 0; align-self:center;
+            resize:none; height:24px; min-height:24px; max-height:144px; overflow-y:auto; line-height:24px;
+            overflow-wrap:anywhere;
         }
+        .text-input::-webkit-scrollbar { width:5px; }
+        .text-input::-webkit-scrollbar-thumb { background:rgba(0,150,157,0.45); border-radius:4px; }
         .text-input::placeholder { color:#00878f; opacity:0.75; }
 
         /* ── Медиа кнопки ────────────────────────────── */
@@ -310,7 +313,7 @@
                 const ta = document.getElementById('textInput');
                 ta.value = p.text || '';
                 ta.style.height = 'auto';
-                ta.style.height = Math.min(ta.scrollHeight, 120) + 'px';
+                ta.style.height = Math.min(ta.scrollHeight, 144) + 'px';
                 parseVideoUrls(p.video_url).forEach(u => {
                     const id = extractYTId(u);
                     if (id) videoItems.push({ key: 'v' + (++_k), url: u, id });
@@ -345,7 +348,7 @@
         // ── Авторастяжение textarea ───────────────────
         document.getElementById('textInput').addEventListener('input', function() {
             this.style.height = 'auto';
-            this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+            this.style.height = Math.min(this.scrollHeight, 144) + 'px';
         });
 
         // ── Фото (можно выбрать сразу несколько) ──────

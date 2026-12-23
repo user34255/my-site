@@ -107,7 +107,9 @@
         .sort-dir-btn.asc svg { transform:rotate(180deg); }
 
         /* ── Скролл ──────────────────────────────────── */
-        .feed-container { display:flex; flex-direction:column; gap:35px; overflow-y:auto; width:100%; height:100%; padding-right:15px; scroll-behavior:smooth; }
+        .feed-container { display:flex; flex-direction:column; gap:35px; overflow-y:auto; width:100%; height:100%; overflow-x:hidden; margin-right:-28px; padding-right:28px; width:calc(100% + 28px); scroll-behavior:smooth; }
+        .post-actual-text { min-width:0; flex:1; white-space:pre-wrap; overflow-wrap:anywhere; }
+        .post-date-prefix { flex-shrink:0; white-space:nowrap; }
         .feed-container::-webkit-scrollbar { width:6px; }
         .feed-container::-webkit-scrollbar-track { background:rgba(255,255,255,0.02); border-radius:10px; }
         .feed-container::-webkit-scrollbar-thumb { background:rgba(0,150,157,0.4); border-radius:10px; }
@@ -229,7 +231,7 @@
         .comment-avatar svg { width:16px; height:16px; }
         .comment-body { flex:1; }
         .comment-nick { font-family:'basis33',monospace; font-size:18px; color:#00a4ad; margin-bottom:4px; }
-        .comment-text { font-family:'basis33',monospace; font-size:16px; color:rgba(255,255,255,0.85); line-height:1.4; word-wrap:break-word; }
+        .comment-text { font-family:'basis33',monospace; font-size:16px; color:rgba(255,255,255,0.85); line-height:1.4; overflow-wrap:anywhere; min-width:0; }
         
         /* Измененный стиль для времени в комментариях */
         .comment-time { 

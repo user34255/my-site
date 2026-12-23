@@ -1,6 +1,6 @@
 /* Читаемость пиксельного шрифта на всём сайте.
    size-adjust увеличивает буквы: 100% — как было, 122% — крупнее. */
-@font-face { font-family:'basis33'; src:url('basis33.ttf') format('truetype'); size-adjust:122%; }
+@font-face { font-family:'basis33'; src:url('basis33-even.ttf') format('truetype'); size-adjust:122%; }
 
 body { -webkit-font-smoothing:antialiased; text-shadow:0 1px 3px rgba(0,0,0,0.55); }
 input, textarea, .media-box, .youtube-ok-btn { text-shadow:none; }
