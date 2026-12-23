@@ -91,10 +91,19 @@ function buildMediaGroupHTML(key, photoUrls, videoField) {
     }
     .vw-btn:hover { background:rgba(0,150,157,0.55); transform:scale(1.1); }
     .vw-btn svg { width:22px; height:22px; }
-    .vw-close { top:-14px; right:-14px; }
-    .vw-prev  { left:-23px; top:calc(50% - 23px); }
-    .vw-next  { right:-23px; top:calc(50% - 23px); }
+    .vw-close { top:-24px; right:-24px; }
+    .vw-prev  { left:-68px; top:calc(50% - 23px); }
+    .vw-next  { right:-68px; top:calc(50% - 23px); }
     .vw-btn.hidden { display:none; }
+    .vw-stage img, .vw-stage iframe { max-width:calc(100vw - 210px); }
+    @media (max-width:700px) {
+        .vw-stage img, .vw-stage iframe { max-width:calc(100vw - 70px); }
+        .vw-card { padding-bottom:70px; }
+        .vw-counter { position:absolute; bottom:34px; }
+        .vw-prev { left:22px; top:auto; bottom:18px; }
+        .vw-next { right:22px; top:auto; bottom:18px; }
+        .vw-close { top:-18px; right:-6px; }
+    }
     `;
     const st = document.createElement('style');
     st.textContent = css;
