@@ -200,6 +200,7 @@
     </div>
 
     <script src="config.js"></script>
+    <script src="viewer.js"></script>
     <script>
         const user = getCurrentUser();
         let deleteTargetId = null;
@@ -239,14 +240,7 @@
                     const canEdit  = age < 3 * 60 * 60 * 1000;
                     const timeLeft = canEdit ? formatTimeLeft(3 * 60 * 60 * 1000 - age) : null;
 
-                    const photosHTML = postPhotos.map(url =>
-                        `<div class="media-box"><img src="${url}" alt="фото" onclick="window.open('${url}','_blank')"></div>`
-                    ).join('');
-                    const videoHTML = post.video_url
-                        ? `<div class="media-box"><iframe src="https://www.youtube.com/embed/${extractYTId(post.video_url)}" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`
-                        : '';
-                    const mediaHTML = (photosHTML || videoHTML)
-                        ? `<div class="post-media-group">${photosHTML}${videoHTML}</div>` : '';
+                    const mediaHTML = buildMediaGroupHTML('s' + post.id, postPhotos, post.video_url);
 
                     const div = document.createElement('div');
                     div.className = 'post-item';

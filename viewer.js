@@ -1,0 +1,195 @@
+// ═══════════════════════════════════════════════════════
+//  viewer.js — общий просмотрщик фото и видео (стиль «жидкое стекло»)
+//  Подключается после config.js:  <script src="viewer.js"></script>
+// ═══════════════════════════════════════════════════════
+
+const MEDIA_STORE = {};   // key -> [{type:'photo', url} | {type:'video', id, url}]
+
+function vwEsc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function vwYtId(raw) {
+    try {
+        const u = new URL(raw);
+        if (u.hostname.includes('youtu.be')) return u.pathname.slice(1).split('?')[0];
+        if (u.pathname.startsWith('/shorts/')) return u.pathname.split('/')[2] || '';
+        if (u.pathname.startsWith('/embed/'))  return u.pathname.split('/')[2] || '';
+        return u.searchParams.get('v') || '';
+    } catch { return /^[\w-]{11}$/.test(raw) ? raw : ''; }
+}
+
+function vwVideoThumb(id) { return 'https://img.youtube.com/vi/' + id + '/hqdefault.jpg'; }
+
+const VW_PLAY_SVG = '<svg viewBox="0 0 68 48" xmlns="http://www.w3.org/2000/svg"><path d="M66.5 7.7a8 8 0 0 0-5.6-5.7C56 .7 34 .7 34 .7S12 .7 7.1 2a8 8 0 0 0-5.6 5.7C.2 12.6.2 24 .2 24s0 11.4 1.3 16.3a8 8 0 0 0 5.6 5.7c4.9 1.3 26.9 1.3 26.9 1.3s22 0 26.9-1.3a8 8 0 0 0 5.6-5.7C67.8 35.4 67.8 24 67.8 24s0-11.4-1.3-16.3z" fill="#ff0033"/><path d="M27 34l18-10-18-10z" fill="#fff"/></svg>';
+
+// Превратить фото и ссылки на видео поста в список для просмотрщика
+function buildMediaItems(photoUrls, videoField) {
+    const items = [];
+    (photoUrls || []).forEach(url => items.push({ type: 'photo', url }));
+    parseVideoUrls(videoField).forEach(url => {
+        const id = vwYtId(url);
+        if (id) items.push({ type: 'video', id, url });
+    });
+    return items;
+}
+
+// Готовый блок плиток для поста: <div class="post-media-group">…</div>
+function buildMediaGroupHTML(key, photoUrls, videoField) {
+    const items = buildMediaItems(photoUrls, videoField);
+    MEDIA_STORE[key] = items;
+    if (!items.length) return '';
+    const tiles = items.map((it, i) => {
+        if (it.type === 'photo') {
+            return `<div class="media-box" onclick="openMediaViewer('${vwEsc(key)}',${i})"><img src="${vwEsc(it.url)}" alt="фото" loading="lazy"></div>`;
+        }
+        return `<div class="media-box" onclick="openMediaViewer('${vwEsc(key)}',${i})"><img src="${vwVideoThumb(it.id)}" alt="видео" loading="lazy"><span class="vw-play">${VW_PLAY_SVG}</span></div>`;
+    }).join('');
+    return `<div class="post-media-group">${tiles}</div>`;
+}
+
+// ── Стили просмотрщика ──────────────────────────────────
+(function injectViewerStyles() {
+    const css = `
+    .media-box .vw-play { position:absolute; left:50%; top:50%; width:68px; height:48px; transform:translate(-50%,-50%); pointer-events:none; filter:drop-shadow(0 4px 10px rgba(0,0,0,0.45)); }
+    .media-box .vw-play svg { width:100%; height:100%; display:block; }
+
+    .vw-overlay {
+        position:fixed; inset:0; z-index:100000; display:none; align-items:center; justify-content:center;
+        background:rgba(8,12,18,0.55); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+        opacity:0; transition:opacity 0.25s ease;
+    }
+    .vw-overlay.open { display:flex; }
+    .vw-overlay.show { opacity:1; }
+    .vw-card {
+        position:relative; display:flex; flex-direction:column; align-items:center; gap:14px;
+        background:linear-gradient(145deg,rgba(255,255,255,0.14) 0%,rgba(255,255,255,0.05) 50%,rgba(255,255,255,0.02) 100%);
+        backdrop-filter:blur(14px) saturate(1.5); -webkit-backdrop-filter:blur(14px) saturate(1.5);
+        border:1px solid rgba(255,255,255,0.22); border-radius:48px; padding:22px;
+        box-shadow:0 32px 70px rgba(0,0,0,0.5),0 0 0 1px rgba(255,255,255,0.06),inset 0 1px 0 rgba(255,255,255,0.26);
+        max-width:92vw; max-height:92vh;
+        transform:scale(0.94) translateY(14px); transition:transform 0.35s cubic-bezier(0.34,1.4,0.64,1);
+    }
+    .vw-overlay.show .vw-card { transform:scale(1) translateY(0); }
+    .vw-stage { display:flex; align-items:center; justify-content:center; }
+    .vw-stage img { display:block; max-width:min(1100px,84vw); max-height:76vh; border-radius:32px; object-fit:contain; background:rgba(0,0,0,0.25); }
+    .vw-stage iframe { display:block; width:min(1000px,84vw); height:min(562px,47.25vw); max-height:76vh; border:none; border-radius:32px; background:#000; }
+    .vw-error {
+        width:min(700px,80vw); padding:46px 30px; text-align:center; border-radius:32px;
+        background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.15);
+        font-family:'basis33','Press Start 2P',monospace; font-size:18px; color:rgba(255,255,255,0.75); letter-spacing:1px; line-height:1.6;
+    }
+    .vw-error a { color:#00a4ad; }
+    .vw-counter { font-family:'basis33','Press Start 2P',monospace; font-size:16px; color:rgba(255,255,255,0.65); letter-spacing:2px; min-height:20px; }
+    .vw-btn {
+        position:absolute; width:46px; height:46px; border-radius:50%; cursor:pointer; color:#fff;
+        background:rgba(255,255,255,0.14); border:1px solid rgba(255,255,255,0.3);
+        backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+        box-shadow:inset 0 1px 0 rgba(255,255,255,0.35),0 6px 16px rgba(0,0,0,0.3);
+        display:flex; align-items:center; justify-content:center;
+        transition:transform 0.25s cubic-bezier(0.34,1.5,0.64,1),background 0.25s;
+    }
+    .vw-btn:hover { background:rgba(0,150,157,0.55); transform:scale(1.1); }
+    .vw-btn svg { width:22px; height:22px; }
+    .vw-close { top:-14px; right:-14px; }
+    .vw-prev  { left:-23px; top:calc(50% - 23px); }
+    .vw-next  { right:-23px; top:calc(50% - 23px); }
+    .vw-btn.hidden { display:none; }
+    `;
+    const st = document.createElement('style');
+    st.textContent = css;
+    document.head.appendChild(st);
+})();
+
+// ── Просмотрщик ─────────────────────────────────────────
+let _vwItems = [], _vwIndex = 0, _vwEl = null;
+
+function _vwBuild() {
+    if (_vwEl) return _vwEl;
+    const el = document.createElement('div');
+    el.className = 'vw-overlay';
+    el.innerHTML = `
+        <div class="vw-card" onclick="event.stopPropagation()">
+            <div class="vw-stage" id="vwStage"></div>
+            <div class="vw-counter" id="vwCounter"></div>
+            <button class="vw-btn vw-close" id="vwClose" title="Закрыть"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>
+            <button class="vw-btn vw-prev" id="vwPrev" title="Назад"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 5 8 12 15 19"/></svg></button>
+            <button class="vw-btn vw-next" id="vwNext" title="Вперёд"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 5 16 12 9 19"/></svg></button>
+        </div>`;
+    el.addEventListener('click', closeMediaViewer);
+    document.body.appendChild(el);
+    el.querySelector('#vwClose').addEventListener('click', closeMediaViewer);
+    el.querySelector('#vwPrev').addEventListener('click', () => _vwStep(-1));
+    el.querySelector('#vwNext').addEventListener('click', () => _vwStep(1));
+    document.addEventListener('keydown', e => {
+        if (!_vwEl || !_vwEl.classList.contains('open')) return;
+        if (e.key === 'Escape') closeMediaViewer();
+        else if (e.key === 'ArrowLeft')  _vwStep(-1);
+        else if (e.key === 'ArrowRight') _vwStep(1);
+    });
+    _vwEl = el;
+    return el;
+}
+
+function _vwStep(d) {
+    if (_vwItems.length < 2) return;
+    _vwIndex = (_vwIndex + d + _vwItems.length) % _vwItems.length;
+    _vwRender();
+}
+
+function _vwRender() {
+    const it = _vwItems[_vwIndex];
+    const stage = _vwEl.querySelector('#vwStage');
+    stage.innerHTML = '';
+    if (it.type === 'photo') {
+        const img = document.createElement('img');
+        img.src = it.url;
+        img.alt = 'фото';
+        stage.appendChild(img);
+    } else {
+        const iframe = document.createElement('iframe');
+        iframe.allowFullscreen = true;
+        iframe.setAttribute('allow', 'accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen');
+        iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+        iframe.src = 'https://www.youtube.com/embed/' + it.id + '?enablejsapi=1&autoplay=1';
+        stage.appendChild(iframe);
+        const onMsg = function (e) {
+            if (!String(e.origin).includes('youtube.com')) return;
+            try {
+                const d = JSON.parse(e.data);
+                if (d.event === 'onError' && [101, 150, 153].includes(d.info)) {
+                    stage.innerHTML = `<div class="vw-error">⚠ Автор видео запретил встраивание.<br><a href="https://www.youtube.com/watch?v=${vwEsc(it.id)}" target="_blank" rel="noopener">Открыть на YouTube →</a></div>`;
+                    window.removeEventListener('message', onMsg);
+                }
+            } catch {}
+        };
+        window.addEventListener('message', onMsg);
+        _vwEl._onMsg && window.removeEventListener('message', _vwEl._onMsg);
+        _vwEl._onMsg = onMsg;
+    }
+    const many = _vwItems.length > 1;
+    _vwEl.querySelector('#vwPrev').classList.toggle('hidden', !many);
+    _vwEl.querySelector('#vwNext').classList.toggle('hidden', !many);
+    _vwEl.querySelector('#vwCounter').textContent = many ? (_vwIndex + 1) + ' / ' + _vwItems.length : '';
+}
+
+function openMediaViewer(key, index) {
+    const items = MEDIA_STORE[key];
+    if (!items || !items.length) return;
+    _vwItems = items;
+    _vwIndex = Math.max(0, Math.min(index || 0, items.length - 1));
+    const el = _vwBuild();
+    el.classList.add('open');
+    _vwRender();
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('show')));
+}
+
+function closeMediaViewer() {
+    if (!_vwEl) return;
+    _vwEl.classList.remove('show');
+    if (_vwEl._onMsg) { window.removeEventListener('message', _vwEl._onMsg); _vwEl._onMsg = null; }
+    // остановить видео сразу
+    const stage = _vwEl.querySelector('#vwStage');
+    if (stage) stage.innerHTML = '';
+    setTimeout(() => { if (_vwEl && !_vwEl.classList.contains('show')) _vwEl.classList.remove('open'); }, 260);
+}

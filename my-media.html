@@ -120,7 +120,10 @@
         /* ── Видео список ────────────────────────────── */
         .video-list { display:flex; flex-direction:column; gap:20px; padding-right:10px; }
         .video-item { border-radius:28px; overflow:hidden; }
-        .video-item iframe { width:100%; aspect-ratio:16/9; border:none; display:block; }
+        .video-thumb { position:relative; width:100%; aspect-ratio:16/9; border-radius:28px; overflow:hidden; cursor:pointer; box-shadow:0 4px 16px rgba(0,0,0,0.3); transition:transform 0.25s cubic-bezier(0.34,1.5,0.64,1),box-shadow 0.25s; }
+        .video-thumb:hover { transform:scale(1.02) translateY(-3px); box-shadow:0 10px 28px rgba(0,0,0,0.4),0 0 20px rgba(0,150,157,0.25); }
+        .video-thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+        .video-thumb .vw-play { position:absolute; left:50%; top:50%; width:68px; height:48px; transform:translate(-50%,-50%); pointer-events:none; }
         .video-meta { padding:10px 4px 0; font-family:'basis33',monospace; font-size:16px; color:rgba(255,255,255,0.5); letter-spacing:1px; }
     </style>
 </head>
@@ -151,6 +154,7 @@
     </div>
 
     <script src="config.js"></script>
+    <script src="viewer.js"></script>
     <script>
         const user = getCurrentUser();
         let allPhotos = [], allVideos = [], currentTab = 'photos';
@@ -177,8 +181,15 @@
                     return { url: ph.url, date: post?.date || '', created_at: post?.created_at || '' };
                 }).sort((a,b) => new Date(b.created_at) - new Date(a.created_at));
 
-                allVideos = posts.filter(p => p.video_url)
-                    .sort((a,b) => new Date(b.created_at) - new Date(a.created_at));
+                allVideos = [];
+                posts.slice().sort((a,b) => new Date(b.created_at) - new Date(a.created_at)).forEach(p => {
+                    parseVideoUrls(p.video_url).forEach(url => {
+                        const id = vwYtId(url);
+                        if (id) allVideos.push({ id, url, date: p.date, created_at: p.created_at });
+                    });
+                });
+                MEDIA_STORE['mm-photos'] = allPhotos.map(ph => ({ type: 'photo', url: ph.url }));
+                MEDIA_STORE['mm-videos'] = allVideos.map(v => ({ type: 'video', id: v.id, url: v.url }));
 
                 renderTab();
             } catch(e) {
@@ -201,25 +212,26 @@
                 if (!allPhotos.length) { container.innerHTML = '<div class="empty">Нет загруженных фото</div>'; return; }
                 container.innerHTML = '<div class="photo-grid" id="photoGrid"></div>';
                 const grid = document.getElementById('photoGrid');
-                allPhotos.forEach(ph => {
+                allPhotos.forEach((ph, i) => {
                     const div = document.createElement('div');
                     div.className = 'photo-item';
                     div.innerHTML = `<img src="${ph.url}" alt="" loading="lazy"><div class="photo-date">${escHtml(ph.date)}</div>`;
-                    div.onclick = () => window.open(ph.url, '_blank');
+                    div.onclick = () => openMediaViewer('mm-photos', i);
                     grid.appendChild(div);
                 });
             } else {
                 if (!allVideos.length) { container.innerHTML = '<div class="empty">Нет загруженных видео</div>'; return; }
                 container.innerHTML = '<div class="video-list" id="videoList"></div>';
                 const list = document.getElementById('videoList');
-                allVideos.forEach(post => {
-                    const id = extractYTId(post.video_url);
-                    if (!id) return;
+                allVideos.forEach((v, i) => {
                     const div = document.createElement('div');
                     div.className = 'video-item';
                     div.innerHTML = `
-                        <iframe src="https://www.youtube.com/embed/${id}" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
-                        <div class="video-meta">${escHtml(post.date)} · ${timeAgo(post.created_at)}</div>
+                        <div class="video-thumb" onclick="openMediaViewer('mm-videos', ${i})">
+                            <img src="${vwVideoThumb(v.id)}" alt="видео" loading="lazy">
+                            <span class="vw-play">${VW_PLAY_SVG}</span>
+                        </div>
+                        <div class="video-meta">${escHtml(v.date)} · ${timeAgo(v.created_at)}</div>
                     `;
                     list.appendChild(div);
                 });

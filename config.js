@@ -199,3 +199,13 @@ function parseDbDate(str) {
     if (s.includes('T') && !/(Z|[+-]\d{2}(:?\d{2})?)$/.test(s.split('T')[1])) s += 'Z';
     return new Date(s);
 }
+
+
+// ── Несколько видео в одном посте (ссылки хранятся в video_url через перенос строки) ──
+function parseVideoUrls(field) {
+    if (!field) return [];
+    return String(field).split(/[\s,]+/).map(s => s.trim()).filter(Boolean);
+}
+function joinVideoUrls(arr) {
+    return (arr || []).join('\n');
+}
