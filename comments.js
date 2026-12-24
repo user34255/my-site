@@ -98,6 +98,8 @@ async function cmLoad() {
         if (postId !== currentPostId) return;   // уже открыли другой пост
         cm.list = data || [];
         cm.likes = likes;
+        countSetAt[postId] = Date.now();
+        setCommentCount(postId, cm.list.length);   // после отправки и удаления счётчик меняется сразу
         cmRender();
         refreshAuthors();
     } catch (e) {

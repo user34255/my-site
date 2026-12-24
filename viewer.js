@@ -96,6 +96,12 @@ function buildMediaGroupHTML(key, photoUrls, videoField) {
     .vw-prev  { left:-68px; top:calc(50% - 23px); }
     .vw-next  { right:-68px; top:calc(50% - 23px); }
     .vw-btn.hidden { display:none; }
+    .vw-zoom { top:0; left:-68px; }
+    .vw-zoom.on { background:rgba(0,150,157,0.7); }
+    .vw-stage { overflow:hidden; border-radius:32px; }
+    .vw-stage img { transform-origin:center; transition:transform 0.2s ease; user-select:none; -webkit-user-drag:none; cursor:zoom-in; }
+    .vw-stage img.zoomed { cursor:grab; touch-action:none; }
+    .vw-stage img.dragging { cursor:grabbing; transition:none; }
     .vw-stage img, .vw-stage iframe { max-width:calc(100vw - 210px); }
     @media (max-width:700px) {
         .vw-stage img, .vw-stage iframe { max-width:calc(100vw - 70px); }
@@ -104,6 +110,7 @@ function buildMediaGroupHTML(key, photoUrls, videoField) {
         .vw-prev { left:22px; top:auto; bottom:18px; }
         .vw-next { right:22px; top:auto; bottom:18px; }
         .vw-close { top:-18px; right:-6px; }
+        .vw-zoom  { top:-18px; left:-6px; }
     }
     `;
     const st = document.createElement('style');
@@ -123,12 +130,14 @@ function _vwBuild() {
             <div class="vw-stage" id="vwStage"></div>
             <div class="vw-counter" id="vwCounter"></div>
             <button class="vw-btn vw-close" id="vwClose" title="Закрыть"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>
+            <button class="vw-btn vw-zoom" id="vwZoom" title="Приблизить"></button>
             <button class="vw-btn vw-prev" id="vwPrev" title="Назад"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 5 8 12 15 19"/></svg></button>
             <button class="vw-btn vw-next" id="vwNext" title="Вперёд"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 5 16 12 9 19"/></svg></button>
         </div>`;
     el.addEventListener('click', closeMediaViewer);
     document.body.appendChild(el);
     el.querySelector('#vwClose').addEventListener('click', closeMediaViewer);
+    el.querySelector('#vwZoom').addEventListener('click', () => _vwSetZoom(_vwZoom > 1 ? 1 : 2.5));
     el.querySelector('#vwPrev').addEventListener('click', () => _vwStep(-1));
     el.querySelector('#vwNext').addEventListener('click', () => _vwStep(1));
     document.addEventListener('keydown', e => {
@@ -139,6 +148,53 @@ function _vwBuild() {
     });
     _vwEl = el;
     return el;
+}
+
+// ── Приближение фото ────────────────────────────────────
+let _vwZoom = 1, _vwX = 0, _vwY = 0;
+const VW_LENS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="7"/><line x1="21" y1="21" x2="15.7" y2="15.7"/><line x1="7.5" y1="10.5" x2="13.5" y2="10.5"/>';
+
+function _vwSetZoom(z) {
+    _vwZoom = Math.min(4, Math.max(1, z));
+    const img = _vwEl.querySelector('#vwStage img');
+    const btn = _vwEl.querySelector('#vwZoom');
+    const on = _vwZoom > 1;
+    btn.innerHTML = VW_LENS + (on ? '' : '<line x1="10.5" y1="7.5" x2="10.5" y2="13.5"/>') + '</svg>';   // «+» или «−»
+    btn.title = on ? 'Отдалить' : 'Приблизить';
+    btn.classList.toggle('on', on);
+    if (!on) _vwX = _vwY = 0;
+    if (img) { img.classList.toggle('zoomed', on); _vwMove(img); }
+}
+
+// не даём утащить фото за край окна
+function _vwMove(img) {
+    const mx = img.offsetWidth * (_vwZoom - 1) / 2, my = img.offsetHeight * (_vwZoom - 1) / 2;
+    _vwX = Math.min(mx, Math.max(-mx, _vwX));
+    _vwY = Math.min(my, Math.max(-my, _vwY));
+    img.style.transform = `translate(${_vwX}px, ${_vwY}px) scale(${_vwZoom})`;
+}
+
+function _vwBindZoom(img) {
+    let last = null;
+    img.draggable = false;
+    img.addEventListener('wheel', e => { e.preventDefault(); _vwSetZoom(_vwZoom * (e.deltaY < 0 ? 1.2 : 1 / 1.2)); }, { passive: false });
+    img.addEventListener('dblclick', () => _vwSetZoom(_vwZoom > 1 ? 1 : 2.5));
+    img.addEventListener('pointerdown', e => {
+        if (_vwZoom <= 1) return;
+        last = [e.clientX, e.clientY];
+        img.setPointerCapture(e.pointerId);
+        img.classList.add('dragging');
+    });
+    img.addEventListener('pointermove', e => {
+        if (!last) return;
+        _vwX += e.clientX - last[0];
+        _vwY += e.clientY - last[1];
+        last = [e.clientX, e.clientY];
+        _vwMove(img);
+    });
+    const stop = () => { last = null; img.classList.remove('dragging'); };
+    img.addEventListener('pointerup', stop);
+    img.addEventListener('pointercancel', stop);
 }
 
 function _vwStep(d) {
@@ -156,6 +212,7 @@ function _vwRender() {
         img.src = it.url;
         img.alt = 'фото';
         stage.appendChild(img);
+        _vwBindZoom(img);
     } else {
         const iframe = document.createElement('iframe');
         iframe.allowFullscreen = true;
@@ -177,6 +234,8 @@ function _vwRender() {
         _vwEl._onMsg && window.removeEventListener('message', _vwEl._onMsg);
         _vwEl._onMsg = onMsg;
     }
+    _vwSetZoom(1);
+    _vwEl.querySelector('#vwZoom').classList.toggle('hidden', it.type !== 'photo');
     const many = _vwItems.length > 1;
     _vwEl.querySelector('#vwPrev').classList.toggle('hidden', !many);
     _vwEl.querySelector('#vwNext').classList.toggle('hidden', !many);
