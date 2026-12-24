@@ -542,6 +542,7 @@
             try {
                 const people = await sbSelect('users', `id=in.(${list.join(',')})&select=id,nickname,avatar_url`);
                 people.forEach(person => {
+                    if (typeof syncCommentAuthor === 'function') syncCommentAuthor(person);
                     allPosts.forEach(p => {
                         if (p.author_id === person.id) { p.author_nick = person.nickname; p.author_avatar = person.avatar_url; }
                     });
@@ -564,100 +565,8 @@
         document.addEventListener('visibilitychange', refreshAuthors);
         window.addEventListener('storage', e => { if (e.key === 'user') refreshAuthors(); });
 
-        // ── Комментарии ───────────────────────────────
-        async function openComments(postId) {
-            currentPostId = postId;
-            document.getElementById('commentsModal').classList.add('show');
-            document.getElementById('commentsList').innerHTML = '<div class="no-comments">Загрузка...</div>';
-
-            const inputArea = document.getElementById('commentInputArea');
-            if (role === 'viewer') {
-                inputArea.innerHTML = '<div class="viewer-comment-note">Войдите с ключом чтобы комментировать</div>';
-            }
-
-            try {
-                const { data: comments, error } = await db
-                    .from('comments')
-                    .select('id, author_id, author_nick, author_avatar, text, created_at')
-                    .eq('post_id', postId)
-                    .order('created_at', { ascending: true });
-
-                if (error) throw error;
-                renderComments(comments || []);
-            } catch(e) {
-                console.error('Ошибка загрузки комментариев:', e);
-                document.getElementById('commentsList').innerHTML = '<div class="no-comments">Ошибка загрузки</div>';
-            }
-        }
-
-        function renderComments(comments) {
-            const list = document.getElementById('commentsList');
-            if (!comments || comments.length === 0) { list.innerHTML = '<div class="no-comments">Пока нет комментариев</div>'; return; }
-            list.innerHTML = '';
-            comments.forEach(c => {
-                const div = document.createElement('div');
-                div.className = 'comment-item';
-                div.dataset.author = c.author_id || '';
-                const avatarHTML = c.author_avatar
-                    ? `<img src="${c.author_avatar}" alt="">`
-                    : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`;
-                div.innerHTML = `
-                    <div class="comment-avatar">${avatarHTML}</div>
-                    <div class="comment-body">
-                        <div class="comment-nick">${escHtml(c.author_nick)}</div>
-                        <div class="comment-text">${escHtml(c.text)}</div>
-                        <div class="comment-time">${typeof timeAgo === 'function' ? timeAgo(c.created_at) : ''}</div>
-                    </div>`;
-                list.appendChild(div);
-            });
-            refreshAuthors();
-        }
-
-        function closeComments() {
-            document.getElementById('commentsModal').classList.remove('show');
-            currentPostId = null;
-            if (role !== 'viewer') {
-                document.getElementById('commentInputArea').innerHTML = `
-                    <div class="comment-input-row">
-                        <input class="comment-input" id="commentInput" placeholder="Написать комментарий..." maxlength="300">
-                        <button class="comment-send" onclick="sendComment()">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-                        </button>
-                    </div>`;
-            }
-        }
-
-        async function sendComment() {
-            if (!user || !currentPostId) return;
-            const input = document.getElementById('commentInput');
-            if (!input) return;
-            const text = input.value.trim();
-            if (!text) return;
-            input.value = '';
-
-            try {
-                const { error } = await db.from('comments').insert({
-                    post_id: currentPostId,
-                    author_id: user.id,
-                    author_nick: user.nickname,
-                    author_avatar: user.avatar_url || null,
-                    text
-                });
-                if (error) throw error;
-
-                const { data: comments, error: cErr } = await db
-                    .from('comments')
-                    .select('id, author_id, author_nick, author_avatar, text, created_at')
-                    .eq('post_id', currentPostId)
-                    .order('created_at', { ascending: true });
-
-                if (cErr) throw cErr;
-                renderComments(comments || []);
-            } catch(e) { console.error('Ошибка отправки комментария:', e); }
-        }
-
         document.getElementById('commentsModal').addEventListener('keydown', function(e) {
-            if (e.key === 'Enter' && document.getElementById('commentInput')) sendComment();
+            if (e.key === 'Enter' && e.target.id === 'commentInput') sendComment();
         });
 
         document.getElementById('commentsModal').addEventListener('click', function(e) {
@@ -689,5 +598,6 @@
             loadPosts();
         });
     </script>
+    <script src="comments.js"></script>
 </body>
 </html>
