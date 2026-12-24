@@ -96,7 +96,9 @@ function buildMediaGroupHTML(key, photoUrls, videoField) {
     .vw-prev  { left:-68px; top:calc(50% - 23px); }
     .vw-next  { right:-68px; top:calc(50% - 23px); }
     .vw-btn.hidden { display:none; }
-    .vw-zoom { top:0; left:-68px; }
+    .vw-zoom { top:58px; right:-68px; }
+    .vw-fullbtn { top:116px; right:-68px; }
+    .vw-stage img { min-width:min(360px, calc(100vw - 210px)); min-height:min(360px, 60vh); }
     .vw-zoom.on { background:rgba(0,150,157,0.7); }
     .vw-stage { overflow:hidden; border-radius:32px; }
     .vw-stage img { transform-origin:center; transition:transform 0.2s ease; user-select:none; -webkit-user-drag:none; cursor:zoom-in; }
@@ -110,8 +112,22 @@ function buildMediaGroupHTML(key, photoUrls, videoField) {
         .vw-prev { left:22px; top:auto; bottom:18px; }
         .vw-next { right:22px; top:auto; bottom:18px; }
         .vw-close { top:-18px; right:-6px; }
-        .vw-zoom  { top:-18px; left:-6px; }
+        .vw-zoom  { top:-18px; left:-6px; right:auto; }
+        .vw-fullbtn { top:-18px; left:48px; right:auto; }
+        .vw-stage img { min-width:min(360px, calc(100vw - 70px)); }
     }
+
+    /* ── Полный экран ── */
+    .vw-overlay.vw-full { background:#05070a; }
+    .vw-overlay.vw-full .vw-card { position:static; transform:none; padding:0; border:none; border-radius:0; background:none; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; max-width:100vw; max-height:100vh; }
+    .vw-overlay.vw-full .vw-stage { border-radius:0; width:100vw; height:100vh; }
+    .vw-overlay.vw-full .vw-stage img { width:100%; height:100%; max-width:100%; max-height:100%; border-radius:0; background:none; object-fit:contain; }
+    .vw-overlay.vw-full .vw-close { position:fixed; top:18px; right:18px; left:auto; }
+    .vw-overlay.vw-full .vw-zoom { position:fixed; top:76px; right:18px; left:auto; }
+    .vw-overlay.vw-full .vw-fullbtn { position:fixed; top:134px; right:18px; left:auto; }
+    .vw-overlay.vw-full .vw-prev { position:fixed; left:18px; top:calc(50% - 23px); bottom:auto; }
+    .vw-overlay.vw-full .vw-next { position:fixed; right:18px; top:calc(50% - 23px); bottom:auto; }
+    .vw-overlay.vw-full .vw-counter { position:fixed; bottom:14px; left:0; right:0; text-align:center; }
     `;
     const st = document.createElement('style');
     st.textContent = css;
@@ -131,6 +147,7 @@ function _vwBuild() {
             <div class="vw-counter" id="vwCounter"></div>
             <button class="vw-btn vw-close" id="vwClose" title="Закрыть"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>
             <button class="vw-btn vw-zoom" id="vwZoom" title="Приблизить"></button>
+            <button class="vw-btn vw-fullbtn" id="vwFull" title="На весь экран"></button>
             <button class="vw-btn vw-prev" id="vwPrev" title="Назад"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 5 8 12 15 19"/></svg></button>
             <button class="vw-btn vw-next" id="vwNext" title="Вперёд"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 5 16 12 9 19"/></svg></button>
         </div>`;
@@ -138,6 +155,8 @@ function _vwBuild() {
     document.body.appendChild(el);
     el.querySelector('#vwClose').addEventListener('click', closeMediaViewer);
     el.querySelector('#vwZoom').addEventListener('click', () => _vwSetZoom(_vwZoom > 1 ? 1 : 2.5));
+    el.querySelector('#vwFull').addEventListener('click', () => _vwSetFull(!_vwEl.classList.contains('vw-full')));
+    document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) _vwFullLook(false); });
     el.querySelector('#vwPrev').addEventListener('click', () => _vwStep(-1));
     el.querySelector('#vwNext').addEventListener('click', () => _vwStep(1));
     document.addEventListener('keydown', e => {
@@ -148,6 +167,26 @@ function _vwBuild() {
     });
     _vwEl = el;
     return el;
+}
+
+// ── Полный экран ────────────────────────────────────────
+const VW_EXPAND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>';
+const VW_SHRINK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>';
+
+function _vwFullLook(on) {
+    if (!_vwEl) return;
+    _vwEl.classList.toggle('vw-full', on);
+    const btn = _vwEl.querySelector('#vwFull');
+    btn.innerHTML = on ? VW_SHRINK : VW_EXPAND;
+    btn.title = on ? 'Выйти из полного экрана' : 'На весь экран';
+    _vwSetZoom(1);
+}
+
+function _vwSetFull(on) {
+    _vwFullLook(on);
+    // iPhone не умеет настоящий полный экран: там фото просто занимает всё окно браузера
+    if (on && _vwEl.requestFullscreen) _vwEl.requestFullscreen().catch(() => {});
+    else if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
 }
 
 // ── Приближение фото ────────────────────────────────────
@@ -236,6 +275,9 @@ function _vwRender() {
     }
     _vwSetZoom(1);
     _vwEl.querySelector('#vwZoom').classList.toggle('hidden', it.type !== 'photo');
+    _vwEl.querySelector('#vwFull').classList.toggle('hidden', it.type !== 'photo');
+    if (it.type !== 'photo' && _vwEl.classList.contains('vw-full')) _vwSetFull(false);
+    else _vwEl.querySelector('#vwFull').innerHTML = _vwEl.classList.contains('vw-full') ? VW_SHRINK : VW_EXPAND;
     const many = _vwItems.length > 1;
     _vwEl.querySelector('#vwPrev').classList.toggle('hidden', !many);
     _vwEl.querySelector('#vwNext').classList.toggle('hidden', !many);
@@ -255,6 +297,7 @@ function openMediaViewer(key, index) {
 
 function closeMediaViewer() {
     if (!_vwEl) return;
+    if (_vwEl.classList.contains('vw-full')) _vwSetFull(false);
     _vwEl.classList.remove('show');
     if (_vwEl._onMsg) { window.removeEventListener('message', _vwEl._onMsg); _vwEl._onMsg = null; }
     // остановить видео сразу
