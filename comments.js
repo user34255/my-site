@@ -23,6 +23,7 @@ const CM_NEED_SQL = 'Сначала выполните comments-upgrade.sql в S
     .cm-btn:hover { background:rgba(255,255,255,0.18); color:#fff; }
     .cm-btn svg { width:14px; height:14px; }
     .cm-btn.on { background:rgba(0,150,157,0.4); border-color:#00969d; color:#fff; }
+    .cm-btn.static, .cm-btn.static:hover { cursor:default; background:none; border-color:transparent; color:rgba(255,255,255,0.65); padding-left:4px; padding-right:4px; }
     .cm-btn.danger { color:#ff9a9a; }
     .cm-link { background:none; border:none; cursor:pointer; padding:6px 0; font-family:'basis33',monospace; font-size:15px; color:#00c0ca; }
     .cm-replies { margin:12px 0 0 44px; display:flex; flex-direction:column; gap:14px; border-left:2px solid rgba(0,150,157,0.35); padding-left:14px; }
@@ -127,7 +128,10 @@ function cmBuildSortBar() {
     cmList().before(bar);
 }
 
-function cmCount(id, type) { return cm.likes.filter(l => l.comment_id === id && l.type === type).length; }
+function cmCount(id, type) {
+    const owner = (cm.list.find(c => c.id === id) || {}).author_id;   // свои оценки не считаются
+    return cm.likes.filter(l => l.comment_id === id && l.type === type && l.user_id !== owner).length;
+}
 
 function cmSorted(items) {
     const k = cm.sortDir === 'desc' ? -1 : 1;
@@ -161,9 +165,12 @@ function cmItemHTML(c) {
                 ${body}
                 <div class="comment-time">${timeAgo(c.created_at)}</div>
                 <div class="cm-actions">
-                    <button class="cm-btn ${my && my.type === 'like' ? 'on' : ''}" data-act="like" data-id="${c.id}">${CM_UP}<span>${cmCount(c.id, 'like')}</span></button>
+                    ${mine
+                        ? `<span class="cm-btn static" title="Оценки вашего комментария">${CM_UP}<span>${cmCount(c.id, 'like')}</span></span>
+                    <span class="cm-btn static" title="Оценки вашего комментария">${CM_DOWN}<span>${cmCount(c.id, 'dislike')}</span></span>`
+                        : `<button class="cm-btn ${my && my.type === 'like' ? 'on' : ''}" data-act="like" data-id="${c.id}">${CM_UP}<span>${cmCount(c.id, 'like')}</span></button>
                     <button class="cm-btn ${my && my.type === 'dislike' ? 'on' : ''}" data-act="dislike" data-id="${c.id}">${CM_DOWN}<span>${cmCount(c.id, 'dislike')}</span></button>
-                    ${role !== 'viewer' && user ? `<button class="cm-btn" data-act="reply" data-id="${c.id}">Ответить</button>` : ''}
+                    ${role !== 'viewer' && user ? `<button class="cm-btn" data-act="reply" data-id="${c.id}">Ответить</button>` : ''}`}
                     ${mine && role !== 'viewer' ? `<button class="cm-btn" data-act="edit" data-id="${c.id}">Изменить</button>
                     <button class="cm-btn danger" data-act="delete" data-id="${c.id}">Удалить</button>` : ''}
                 </div>
@@ -220,6 +227,9 @@ async function cmAction(act, id, button) {
     if (!user || role === 'viewer') return openKeyPopup();
     const c = cm.list.find(x => x.id === id);
     if (!c) return;
+
+    // себя нельзя ни оценивать, ни отвечать себе
+    if (c.author_id === user.id && ['like', 'dislike', 'reply', 'send-reply'].includes(act)) return;
 
     if (act === 'reply') {
         cm.editing = null; cm.replyTo = id;
